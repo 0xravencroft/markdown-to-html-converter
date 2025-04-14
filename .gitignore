@@ -1,0 +1,17 @@
+node_modules/
+*.log
+.claude
+npm-debug.log*
+yarn-debug.log*
+.DS_Store
+CLAUDE.md
+dist/
+build/
+coverage/
+.env
+*.tmp
+.vscode/
+.idea/
+output/
+*.html
+temp/
