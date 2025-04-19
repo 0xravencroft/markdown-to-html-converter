@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const HtmlTemplate = require('./template');
 
 class MarkdownConverter {
     constructor() {
@@ -61,10 +62,15 @@ class MarkdownConverter {
         return html;
     }
 
-    convertFile(inputPath, outputPath) {
+    convertFile(inputPath, outputPath, options = {}) {
         try {
             const markdown = fs.readFileSync(inputPath, 'utf8');
-            const html = this.convert(markdown);
+            const content = this.convert(markdown);
+
+            const template = new HtmlTemplate(options);
+            const html = template.wrap(content, {
+                title: options.title || path.basename(inputPath, '.md')
+            });
 
             if (outputPath) {
                 fs.writeFileSync(outputPath, html);
