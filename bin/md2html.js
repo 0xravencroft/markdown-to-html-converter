@@ -11,6 +11,7 @@ program
     .argument('<input>', 'Input markdown file')
     .option('-o, --output <file>', 'Output HTML file')
     .option('-t, --title <title>', 'HTML document title')
+    .option('--theme <theme>', 'Theme: default, dark, minimal, paper')
     .option('--no-style', 'Disable default styling')
     .action((input, options) => {
         try {
@@ -24,6 +25,7 @@ program
 
             const templateOptions = {
                 title: options.title,
+                theme: options.theme,
                 styles: options.style ? undefined : ''
             };
 
