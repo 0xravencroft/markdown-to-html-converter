@@ -35,6 +35,12 @@ class MarkdownConverter {
     convert(markdown) {
         let html = markdown;
 
+        // Convert code blocks first (before inline code)
+        html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
+            const langClass = lang ? ` class="language-${lang}"` : '';
+            return `<pre><code${langClass}>${this.escapeHtml(code.trim())}</code></pre>`;
+        });
+
         // Convert headers
         html = html.replace(this.rules.h6, '<h6>$1</h6>');
         html = html.replace(this.rules.h5, '<h5>$1</h5>');
@@ -43,23 +49,78 @@ class MarkdownConverter {
         html = html.replace(this.rules.h2, '<h2>$1</h2>');
         html = html.replace(this.rules.h1, '<h1>$1</h1>');
 
+        // Convert links and images first (before text formatting)
+        html = html.replace(this.rules.image, '<img src="$2" alt="$1" />');
+        html = html.replace(this.rules.link, '<a href="$2">$1</a>');
+
         // Convert text formatting
         html = html.replace(this.rules.bold, '<strong>$1</strong>');
         html = html.replace(this.rules.italic, '<em>$1</em>');
         html = html.replace(this.rules.code, '<code>$1</code>');
 
-        // Convert links and images
-        html = html.replace(this.rules.image, '<img src="$2" alt="$1" />');
-        html = html.replace(this.rules.link, '<a href="$2">$1</a>');
+        // Handle lists properly
+        html = this.convertLists(html);
 
-        // Convert line breaks
-        html = html.replace(this.rules.linebreak, '</p><p>');
-        html = html.replace(this.rules.singlebreak, '<br>');
+        // Convert blockquotes
+        html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
 
-        // Wrap in paragraphs
-        html = '<p>' + html + '</p>';
+        // Convert horizontal rules
+        html = html.replace(/^---$/gm, '<hr>');
+
+        // Convert paragraphs
+        html = this.convertParagraphs(html);
 
         return html;
+    }
+
+    convertLists(html) {
+        // Convert unordered lists
+        html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+        html = html.replace(/(<li>.*<\/li>)/gs, (match) => {
+            return `<ul>${match}</ul>`;
+        });
+
+        // Convert ordered lists
+        html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+        html = html.replace(/(<li>.*<\/li>)/gs, (match) => {
+            if (!match.includes('<ul>')) {
+                return `<ol>${match}</ol>`;
+            }
+            return match;
+        });
+
+        return html;
+    }
+
+    convertParagraphs(html) {
+        // Split by double newlines and wrap non-block elements in paragraphs
+        const blocks = html.split(/\n\n+/);
+        const processedBlocks = blocks.map(block => {
+            block = block.trim();
+            if (!block) return '';
+
+            // Don't wrap block-level elements
+            if (block.match(/^<(h[1-6]|ul|ol|pre|blockquote|hr)/)) {
+                return block;
+            }
+
+            // Replace single newlines with line breaks within paragraphs
+            block = block.replace(/\n/g, '<br>');
+            return `<p>${block}</p>`;
+        });
+
+        return processedBlocks.filter(block => block).join('\n\n');
+    }
+
+    escapeHtml(text) {
+        const escapeMap = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        };
+        return text.replace(/[&<>"']/g, char => escapeMap[char]);
     }
 
     convertFile(inputPath, outputPath, options = {}) {
